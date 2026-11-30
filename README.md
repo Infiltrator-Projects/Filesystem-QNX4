@@ -2,7 +2,7 @@
 
 ## 1. Purpose and format scope
 
-QNX 4 filesystem, distinct from the QNX 6 Power-Safe format. This repository is the designated independent implementation home for InfiltratorOS. **Independent hosted native Common V2 implementation exists; release qualification remains incomplete.**
+QNX 4 filesystem, distinct from the QNX 6 Power-Safe format. This repository is the designated independent implementation home for InfiltratorOS. **Independent native Common V2 provider; v0.1.12 runtime release published.**
 
 ## 2. On-disk architecture and invariants
 
@@ -18,11 +18,11 @@ Mutation, formatting, check/repair and DEFRAG map/plan/execute/verify/recover re
 
 ## 5. Build, installation and release
 
-The target installation is `/System/Filesystems/QNX4.so` and `/System/Resources/Documentation/Filesystem-QNX4.pdf`. Neither file is currently distributed by this repository. Once the implementation qualifies, the intended release is a portable amd64 DEB and CPU-native source-first RUN, with GitHub's automatic source archive. The source can be built and tested using the repository Makefile with the pinned Common dependency; no production installation is qualified.
+The target installation is `/System/Filesystems/QNX4.so` and `/System/Resources/Documentation/Filesystem-QNX4.pdf`. [Published v0.1.12](https://github.com/Infiltrator-Projects/Filesystem-QNX4/releases/tag/v0.1.12) contains the amd64 DEB and native RUN; further capability qualification remains separate. The source can be built and tested using the repository Makefile with the pinned Common dependency; physical deployment remains separately qualified.
 
 ## 6. Qualification and limitations
 
-Independent QNX4 media, invalid inode pointers, malformed extents and allocation contradictions. Compare independent payloads and unchanged-image hashes; inject truncation, corruption and I/O faults. Establish exact-revision ABI, hosted and import-free freestanding qualification, then independently test BOOT and kernel integration. Hosted synthetic-image build, runtime and journal interruption tests have passed; independent foreign-media, freestanding, packaging and full consumer qualification remain outstanding.
+Independent QNX4 media, invalid inode pointers, malformed extents and allocation contradictions. Compare independent payloads and unchanged-image hashes; inject truncation, corruption and I/O faults. Establish exact-revision ABI, hosted and import-free freestanding qualification, then independently test BOOT and kernel integration. Hosted synthetic-image build, runtime and journal interruption tests have passed; independent foreign-media, physical BOOT and further consumer/media qualification remain outstanding.
 
 ## 7. Technical references and provenance
 
