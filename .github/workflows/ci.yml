@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   native:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, linux-native]
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -18,9 +18,16 @@ jobs:
           make CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" check
 
   production-consumer:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, linux-native]
     timeout-minutes: 90
     steps:
+      - name: Prepare isolated Ubuntu build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@v4
       - name: Build exact candidate SO
         run: |
@@ -61,13 +68,25 @@ jobs:
           "$fixture" qualify-recovery qnx4
           echo 'QNX4 full production consumer qualification PASS'
 
+    container:
+      image: ubuntu:24.04
+    defaults:
+      run:
+        shell: bash
   publish:
     needs: [native, production-consumer]
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, linux-native]
     permissions:
       contents: write
     steps:
+      - name: Prepare isolated Ubuntu build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
@@ -123,3 +142,8 @@ jobs:
           test ! -e "/$so"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           gh release create "v$version" --target "$GITHUB_SHA" --title "QNX4 v$version" --notes "Native Common V2 provider with journalled mutation limited to provider-formatted media and reference PDF; exact-revision development and native build tests passed. Physical boot and unadvertised operations are not qualified." "dist/$deb" "$run"
+    container:
+      image: ubuntu:24.04
+    defaults:
+      run:
+        shell: bash
