@@ -21,13 +21,6 @@ jobs:
     runs-on: [self-hosted, Linux, X64, linux-native]
     timeout-minutes: 90
     steps:
-      - name: Prepare isolated Ubuntu build environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get update
-          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@v4
       - name: Build exact candidate SO
         run: |
@@ -35,26 +28,23 @@ jobs:
           git clone https://github.com/Infiltrator-Projects/Libraries.git Libraries
           git -C Libraries checkout 225e640ebed5351b1481bfbeef1a6144ca5146e7
           make all
-          sudo install -Dm644 build/QNX4.so /System/Filesystems/QNX4.so
-          cmp build/QNX4.so /System/Filesystems/QNX4.so
+          install -Dm644 build/QNX4.so "$RUNNER_TEMP/consumer-modules/Filesystems/QNX4.so"
+          cmp build/QNX4.so "$RUNNER_TEMP/consumer-modules/Filesystems/QNX4.so"
       - name: Build the actual provider-neutral consumer
         run: |
           set -euo pipefail
-          opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
-          test -s /etc/apt/sources.list.d/ubuntu.sources
-          sudo apt-get "${opts[@]}" update
-          sudo apt-get "${opts[@]}" install -y --no-install-recommends build-essential cmake pkg-config libgtk-3-dev libssl-dev libsqlite3-dev libext2fs-dev
+          dpkg-checkbuilddeps -d 'build-essential, cmake, pkg-config, libgtk-3-dev, libssl-dev, libsqlite3-dev, libext2fs-dev' /dev/null
           git clone https://github.com/Infiltrator-Projects/Defragmenter.git consumer
           git -C consumer checkout 99e5922b3644f3f0efc87c69357d474237e417e7
           git -C consumer submodule update --init --recursive
-          cmake -S consumer/defragger -B consumer/build -DBUILD_TESTING=ON -DLD_ENABLE_WERROR=ON -DCMAKE_BUILD_TYPE=Release
+          cmake -S consumer/defragger -B consumer/build -DBUILD_TESTING=ON -DLD_ENABLE_WERROR=ON -DCMAKE_BUILD_TYPE=Release -DOFS_DEFRAG_TEST_MODULE_PARENT="$RUNNER_TEMP/consumer-modules"
           cmake --build consumer/build --parallel 2
-          sudo cmake --install consumer/build
       - name: Qualify the complete production corpus and both mutation policies
         run: |
           set -euo pipefail
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
+          export IFS_TEST_MODULE_PARENT="$RUNNER_TEMP/consumer-modules"
           fixture=consumer/build/defragmenter-test-media-raw-test
           "$fixture" preflight qnx4
           "$fixture" preflight-corpus qnx4
@@ -68,11 +58,6 @@ jobs:
           "$fixture" qualify-recovery qnx4
           echo 'QNX4 full production consumer qualification PASS'
 
-    container:
-      image: ubuntu:24.04
-    defaults:
-      run:
-        shell: bash
   publish:
     needs: [native, production-consumer]
     if: github.ref == 'refs/heads/main'
@@ -80,13 +65,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Prepare isolated Ubuntu build environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get update
-          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
@@ -132,18 +110,19 @@ jobs:
             cmp "docs/QNX4.pdf" "$work/extract/$pdf"
             test "$(nm -D --defined-only "$work/extract/$so" | awk '{print $3}')" = infiltrator_filesystem_api_v2
           done
-          test ! -e "/$pdf"
-          test ! -e "/$so"
-          sudo dpkg -i "$work/native/$deb"
-          cmp "docs/QNX4.pdf" "/$pdf"
-          cmp "$work/extract/$so" "/$so"
-          sudo dpkg --purge infiltrator-filesystem-qnx4
-          test ! -e "/$pdf"
-          test ! -e "/$so"
+          package_root="$work/test-root"
+          mkdir -p "$package_root" "$work/control"
+          dpkg-deb -e "$work/native/$deb" "$work/control"
+          for hook in preinst postinst prerm postrm triggers; do test ! -e "$work/control/$hook"; done
+          deps=$(dpkg-deb -f "$work/native/$deb" Depends)
+          if [[ -n "$deps" ]]; then dpkg-checkbuilddeps -d "$deps" /dev/null; fi
+          test ! -e "$package_root/$pdf"
+          test ! -e "$package_root/$so"
+          dpkg --force-not-root --force-depends --log="$work/dpkg.log" --root "$package_root" --install "$work/native/$deb"
+          cmp "docs/QNX4.pdf" "$package_root/$pdf"
+          cmp "$work/extract/$so" "$package_root/$so"
+          dpkg --force-not-root --log="$work/dpkg.log" --root "$package_root" --purge infiltrator-filesystem-qnx4
+          test ! -e "$package_root/$pdf"
+          test ! -e "$package_root/$so"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           gh release create "v$version" --target "$GITHUB_SHA" --title "QNX4 v$version" --notes "Native Common V2 provider with journalled mutation limited to provider-formatted media and reference PDF; exact-revision development and native build tests passed. Physical boot and unadvertised operations are not qualified." "dist/$deb" "$run"
-    container:
-      image: ubuntu:24.04
-    defaults:
-      run:
-        shell: bash
