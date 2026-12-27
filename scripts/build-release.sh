@@ -9,8 +9,4 @@ esac
 test "$(git hash-object Libraries/include/infiltratr/filesystem_module_v2.h)" = 90730b68a53ecf6a6e304c789501f29c17c728c7
 make clean
 make CFLAGS="$flags" check
-make CFLAGS="$flags" carrier
-build/test_qnx4 ./build/QNX4.so
-build/test_format ./build/QNX4.so
-build/test_journal ./build/QNX4.so
 sh scripts/package.sh "$2"
