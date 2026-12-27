@@ -177,6 +177,16 @@ int main(int argc,char **argv){
         assert(c->unmount(vol)==0&&c->mount(&h,&vol,&info)==0);
         assert(c->read(vol,"/target",0,got,18432)==0&&!memcmp(data,got,18432));
         assert(v->check(vol,0,&errors)==0&&!errors);
+        /* Whole-volume growth must leave genuine free space, while the
+         * targeted preallocation tested above remains a separate operation. */
+        assert(rel->plan(vol,"/",10,&plan)==0&&plan);
+        assert(rel->execute(vol,plan,&moved)==0&&rel->verify(vol,plan)==0);
+        rel->release_plan(vol,plan);
+        assert(c->unmount(vol)==0&&c->mount(&h,&vol,&info)==0);
+        assert(rel->map(vol,"/target",0,ext,4,&n)==0&&n==1&&ext[0].length==18432);
+        assert(allocation->map(vol,ext[0].physical_offset+18432,&range,1,&n)==0&&n==1);
+        assert(range.state==IFS_FS_SPACE_FREE&&range.length>=2048);
+        assert(c->read(vol,"/target",0,got,18432)==0&&!memcmp(data,got,18432));
         assert(c->remove(vol,"/target")==0&&c->remove(vol,"/blocker")==0);
         assert(v->query(vol,&info)==0&&info.free_bytes==free_before);
         free(data);free(got);

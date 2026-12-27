@@ -3,13 +3,13 @@
  * writes, preserving stable inode identities and deduplicating hard links.
  * Each relocation publishes one native inode and bitmap transaction. A
  * cold recovery may retain completed moves but never a half-moved file.
- * Growth uses native QNX extent preallocation (QNX KB 9712): extra
- * file-owned blocks beyond logical EOF, persistently occupied in bitmap.
+ * File and subtree growth retain native QNX preallocation. A whole-volume
+ * growth pass keeps the rounded gap free, excluding it only while planning.
  */
 typedef struct {
     Node original;
     uint64_t digest;
-    uint32_t target,reserve;
+    uint32_t target,reserve,gap;
     int move,reserve_only;
 } RelocFile;
 typedef struct {
@@ -115,7 +115,7 @@ static void reloc_sim_bits(uint8_t *bitmap,uint32_t start,uint32_t count,int use
         if(used)bitmap[b/8u]|=mask;else bitmap[b/8u]&=(uint8_t)~mask;
     }
 }
-static int reloc_simulate(RelocFile *f,uint8_t *bitmap,uint32_t policy)
+static int reloc_simulate(RelocFile *f,uint8_t *bitmap,uint32_t policy,int volume)
 {
     Map map;int rc=node_map(&active,&f->original,&map);if(rc)return rc;
     rc=reloc_digest(&f->original,&map,&f->digest);if(rc)goto done;
@@ -126,10 +126,17 @@ static int reloc_simulate(RelocFile *f,uint8_t *bitmap,uint32_t policy)
     int whole=reloc_contiguous(&map,allocated,&f->target);
     if(!blocks)goto done;
     /* Ordinary compaction retains existing file-owned preallocation. */
-    f->reserve=policy?(blocks+9u)/10u:allocated-blocks;
+    if(policy&&volume){
+        f->gap=(blocks+9u)/10u;
+        f->reserve=0;
+        if(whole&&allocated==blocks&&reloc_free(bitmap,f->target+blocks,f->gap)){
+            reloc_sim_bits(bitmap,f->target+blocks,f->gap,1);
+            goto done;
+        }
+    }else f->reserve=policy?(blocks+9u)/10u:allocated-blocks;
     uint32_t wanted=blocks+f->reserve;
     if(wanted<blocks){rc=IFS_FS_NO_SPACE;goto done;}
-    if(policy&&whole&&map.count==1u){
+    if(policy&&!volume&&whole&&map.count==1u){
         if(wanted==allocated)goto done;
         if(wanted<allocated||reloc_free(bitmap,f->target+allocated,wanted-allocated)){
             f->reserve_only=1;
@@ -138,12 +145,13 @@ static int reloc_simulate(RelocFile *f,uint8_t *bitmap,uint32_t policy)
             goto done;
         }
     }
-    rc=reloc_choose(bitmap,wanted,&dest);
-    if(rc==IFS_FS_NO_SPACE&&whole&&wanted==allocated){rc=0;goto done;}
+    if(wanted>UINT32_MAX-f->gap){rc=IFS_FS_NO_SPACE;goto done;}
+    rc=reloc_choose(bitmap,wanted+f->gap,&dest);
+    if(rc==IFS_FS_NO_SPACE&&!f->gap&&whole&&wanted==allocated){rc=0;goto done;}
     if(rc)goto done;
-    if(whole&&wanted==allocated&&dest>=f->target)goto done;
+    if(!f->gap&&whole&&wanted==allocated&&dest>=f->target)goto done;
     f->target=dest;f->move=1;
-    reloc_sim_bits(bitmap,dest,wanted,1);
+    reloc_sim_bits(bitmap,dest,wanted+f->gap,1);
     for(uint32_t i=0;i<map.count;i++)
         for(uint32_t j=0;j<map.run[i].count;j++){
             uint32_t b=map.run[i].first+j;bitmap[b/8u]&=(uint8_t)~(1u<<(b%8u));
@@ -178,7 +186,7 @@ static int reloc_plan_impl(void *v,const char *path,uint32_t policy,void **out)
     memcpy(bitmap,active.bitmap,bitmap_bytes());
     rc=reloc_collect(p,seen,&e.node,0);
     if(!rc)for(size_t i=0;i<p->count;i++){
-        rc=reloc_simulate(&p->files[i],bitmap,policy);if(rc)break;
+        rc=reloc_simulate(&p->files[i],bitmap,policy,!strcmp(path,"/"));if(rc)break;
     }
     drop(&active,seen);drop(&active,bitmap);
     if(rc){drop(&active,p->files);drop(&active,p);return rc;}
@@ -198,6 +206,8 @@ static int reloc_verify_file(const RelocFile *f)
     Map map;rc=node_map(&active,&node,&map);if(rc)return rc;
     uint32_t start=0;uint64_t digest=0;
     if(!reloc_contiguous(&map,(uint32_t)(((uint64_t)size(&node)+BB-1u)/BB)+f->reserve,&start)||start!=f->target)
+        rc=IFS_FS_CORRUPT;
+    if(!rc&&f->gap&&!reloc_free(active.bitmap,start+(uint32_t)total_blocks(&map),f->gap))
         rc=IFS_FS_CORRUPT;
     if(!rc)rc=reloc_digest(&node,&map,&digest);
     if(!rc&&digest!=f->digest)rc=IFS_FS_CORRUPT;
