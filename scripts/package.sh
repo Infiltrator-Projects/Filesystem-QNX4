@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# One package owns the tested hosted carrier and its reference manual.
+# One package owns the tested standalone driver and its reference manual.
 set -eu
 name=QNX4
 slug=qnx4
@@ -12,7 +12,7 @@ mkdir -p "$out"
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT HUP INT TERM
 pdf="docs/$name.pdf"
-so="build/carrier/$module.so"
+so="build/$module.so"
 test -s "$pdf"
 test "$(head -c 5 "$pdf")" = '%PDF-'
 test -s "$so"
