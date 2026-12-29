@@ -3,6 +3,7 @@
  * recovery/disk structure, and Linux UAPI layout definitions. This is
  * new code, not a Linux VFS implementation. All I/O is Common V2.
  */
+#include <infiltratr/filesystem_partition_provider_v2.h>
 #include <infiltratr/filesystem_module_v2.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -440,7 +441,10 @@ static const IfsFsGroupHeaderV2 *group(uint32_t id,uint32_t lo,uint32_t hi)
     return NULL;
 }
 __attribute__((used,section(".ifsmeta")))static const char identity[]="IFS-MODULE:qnx4:common2";
-static const IfsFsModuleApiV2 api={.abi_version=2,.structure_bytes=sizeof api,.format_id="qnx4",
+static const IfsPartitionModuleV2 api = {
+    {.abi_version=2,.structure_bytes=sizeof api,.format_id="qnx4",
 .runtime_profiles = IFS_FS_PROFILE_HOSTED | IFS_FS_PROFILE_FREESTANDING | IFS_FS_PROFILE_FIRMWARE
-        ,.group_mask=IFS_FS_GROUP_BIT(IFS_FS_GROUP_CORE)|IFS_FS_GROUP_BIT(IFS_FS_GROUP_VOLUME)|IFS_FS_GROUP_BIT(IFS_FS_GROUP_DEFRAG)|IFS_FS_GROUP_BIT(IFS_FS_GROUP_ALLOCATION)|IFS_FS_GROUP_BIT(IFS_FS_GROUP_FORMAT_PROFILE),.query_group=group};
-__attribute__((visibility("default")))const IfsFsModuleApiV2 *infiltrator_filesystem_api_v2(void){return &api;}
+        ,.group_mask=IFS_FS_GROUP_BIT(IFS_FS_GROUP_CORE)|IFS_FS_GROUP_BIT(IFS_FS_GROUP_VOLUME)|IFS_FS_GROUP_BIT(IFS_FS_GROUP_DEFRAG)|IFS_FS_GROUP_BIT(IFS_FS_GROUP_ALLOCATION)|IFS_FS_GROUP_BIT(IFS_FS_GROUP_FORMAT_PROFILE),.query_group=group},
+    IFS_PARTITION_PROVIDER_V2
+};
+__attribute__((visibility("default")))const IfsFsModuleApiV2 *infiltrator_filesystem_api_v2(void){return &api.base;}

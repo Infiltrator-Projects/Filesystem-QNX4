@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           git clone https://github.com/Infiltrator-Projects/Libraries.git Libraries
-          git -C Libraries checkout 7144c0112fef8938c61a75549ba0ca692bb97206
+          git -C Libraries checkout b30c84e3544629a14b84e9af04d61aa3161ee340
           make check
           make clean
           make CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" check
@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           git clone https://github.com/Infiltrator-Projects/Libraries.git Libraries
-          git -C Libraries checkout 7144c0112fef8938c61a75549ba0ca692bb97206
+          git -C Libraries checkout b30c84e3544629a14b84e9af04d61aa3161ee340
           make all
           install -Dm644 build/QNX4.so "$RUNNER_TEMP/consumer-modules/Filesystems/QNX4.so"
           cmp build/QNX4.so "$RUNNER_TEMP/consumer-modules/Filesystems/QNX4.so"
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Infiltrator-Projects/Libraries
-          ref: 7144c0112fef8938c61a75549ba0ca692bb97206
+          ref: b30c84e3544629a14b84e9af04d61aa3161ee340
           path: Libraries
           persist-credentials: false
       - name: Locate GitHub CLI or extract the distribution package for this job
