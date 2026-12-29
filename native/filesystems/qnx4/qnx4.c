@@ -3,7 +3,7 @@
  * recovery/disk structure, and Linux UAPI layout definitions. This is
  * new code, not a Linux VFS implementation. All I/O is Common V2.
  */
-#include <infiltratr/filesystem_partition_provider_v2.h>
+#include "filesystem_partition_provider_v2.h"
 #include <infiltratr/filesystem_module_v2.h>
 #include <stdint.h>
 #include <stddef.h>
