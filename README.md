@@ -1,5 +1,26 @@
 # Filesystem-QNX4
 
+## Offline engineering handbook
+
+The [QNX4 handbook](docs/QNX4.pdf) explores **One-based extents and inode records**. Its 39 pages include a worked image, annotated source, field tables, I/O traces, recovery exercises and a linked index.
+
+The lab pins the provider source at [b567b83e2da4](https://github.com/Infiltrator-Projects/Filesystem-QNX4/tree/b567b83e2da48fba06483e00bfae216834b9704e). It exercises the stated geometry. The project’s qualification limits still apply.
+
+Save the original PDF and extract the attached `workshop.zip`. With the Linux development tools listed in the lab, run these commands from the checkout root using a fresh study directory.
+
+```sh
+mkdir study
+pdfdetach -save 1 -o study/workshop.zip docs/QNX4.pdf
+cd study
+unzip -q workshop.zip
+sh run.sh
+python3 construct.py empty
+python3 construct.py example
+cmp example.img specimen.img
+```
+
+The Python constructors use the recorded sector placements for this example. The separate compiled exercise calculates the layout through the formatter. Both work on new regular files without network access. See `START.txt` and `ORIGIN` in the attachment for prerequisites and source revisions.
+
 ## Mandatory original operating-system compatibility
 
 **Modern implementation; original filesystem behaviour; complete native compatibility.** This is a binding engineering requirement for this provider, not a claim that qualification is already complete.
@@ -44,7 +65,7 @@ Independent QNX4 media, invalid inode pointers, malformed extents and allocation
 - [Pinned central source baseline](https://github.com/Infiltrator-Projects/Filesystems/tree/101026021d9088d80b7f0f472d9061f0e2c688a3/native/filesystems/qnx4)
 - [Native design](native/filesystems/qnx4/DESIGN.md)
 - [Migration and qualification plan](MIGRATION_STATUS.md)
-- [Original-format reference source](docs/QNX4.pdfstreams) and [PDF](docs/QNX4.pdf)
+- [Earlier compact edition drawing source](docs/QNX4.pdfstreams) and [PDF](docs/QNX4.pdf)
 - [Project philosophy](docs/PHILOSOPHY.md)
 - [Common ABI](https://github.com/Infiltrator-Projects/Libraries)
 
