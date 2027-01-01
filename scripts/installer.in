@@ -30,6 +30,6 @@ cd source
 test "$(cat VERSION)" = '@VERSION@'
 sh scripts/build-release.sh "$profile" "$output"
 if (( !build_only )); then
-    package="$output/infiltrator-filesystem-qnx4_@VERSION@_amd64.deb"
-    if (( EUID == 0 )); then apt-get install -y --no-remove "$package"; else sudo apt-get install -y --no-remove "$package"; fi
+    package="$output/filesystem-qnx4_@VERSION@_amd64.deb"
+    if (( EUID == 0 )); then dpkg --install "$package"; else sudo dpkg --install "$package"; fi
 fi

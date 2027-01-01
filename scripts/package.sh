@@ -21,7 +21,7 @@ install -Dm755 "$so" "$stage/System/Filesystems/$module.so"
 install -Dm644 "$pdf" "$stage/System/Resources/Documentation/Filesystem-$name.pdf"
 mkdir -p "$stage/DEBIAN"
 cat > "$stage/DEBIAN/control" <<EOF
-Package: infiltrator-filesystem-$slug
+Package: filesystem-$slug
 Version: $version
 Architecture: amd64
 Maintainer: Infiltrator Projects
@@ -30,4 +30,4 @@ Priority: optional
 Description: $name Common V2 filesystem provider and reference PDF
  Supported operations are limited to the provider's actual advertised capabilities.
 EOF
-dpkg-deb --build --root-owner-group "$stage" "$out/infiltrator-filesystem-${slug}_${version}_amd64.deb"
+dpkg-deb --build --root-owner-group "$stage" "$out/filesystem-${slug}_${version}_amd64.deb"
