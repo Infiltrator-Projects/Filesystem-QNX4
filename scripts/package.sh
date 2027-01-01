@@ -17,8 +17,8 @@ test -s "$pdf"
 test "$(head -c 5 "$pdf")" = '%PDF-'
 test -s "$so"
 test "$(nm -D --defined-only "$so" | awk '{print $3}')" = infiltrator_filesystem_api_v2
-install -Dm755 "$so" "$stage/System/Filesystems/$module.so"
-install -Dm644 "$pdf" "$stage/System/Resources/Documentation/Filesystem-$name.pdf"
+install -Dm755 "$so" "$stage/System/Libraries/Filesystems/QNX4.so"
+install -Dm644 "$pdf" "$stage/System/Resources/Manuals/Filesystems/QNX4.pdf"
 mkdir -p "$stage/DEBIAN"
 cat > "$stage/DEBIAN/control" <<EOF
 Package: filesystem-$slug

@@ -114,8 +114,8 @@ jobs:
           chmod +x "$run"
           "$run" --profile aggressive --system-package-mode --build-only --output "$work/native"
           deb="filesystem-qnx4_${version}_amd64.deb"
-          pdf="System/Resources/Documentation/Filesystem-QNX4.pdf"
-          so="System/Filesystems/QNX4.so"
+          pdf="System/Resources/Manuals/Filesystems/QNX4.pdf"
+          so="System/Libraries/Filesystems/QNX4.so"
           for package in "dist/$deb" "$work/native/$deb"; do
             test "$(dpkg-deb -f "$package" Package)" = 'filesystem-qnx4'
             test "$(dpkg-deb -f "$package" Version)" = "$version"

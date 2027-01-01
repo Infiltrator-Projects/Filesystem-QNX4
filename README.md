@@ -52,7 +52,7 @@ Mutation, formatting, check/repair and DEFRAG map/plan/execute/verify/recover re
 
 ## 5. Build, installation and release
 
-The target installation is `/System/Filesystems/QNX4.so` and `/System/Resources/Documentation/Filesystem-QNX4.pdf`. [Published v0.1.12](https://github.com/Infiltrator-Projects/Filesystem-QNX4/releases/tag/v0.1.12) contains the amd64 DEB and native RUN; further capability qualification remains separate. The source can be built and tested using the repository Makefile with the pinned Common dependency; physical deployment remains separately qualified.
+The target installation is `/System/Libraries/Filesystems/QNX4.so` and `/System/Resources/Manuals/Filesystems/QNX4.pdf`. [Published v0.1.12](https://github.com/Infiltrator-Projects/Filesystem-QNX4/releases/tag/v0.1.12) contains the amd64 DEB and native RUN; further capability qualification remains separate. The source can be built and tested using the repository Makefile with the pinned Common dependency; physical deployment remains separately qualified.
 
 ## 6. Qualification and limitations
 
