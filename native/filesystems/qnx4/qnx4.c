@@ -424,8 +424,25 @@ WRAP(verify,(void *v,void *p),reloc_verify_impl(v,p))
 static void release_plan(void *v,void *p){if(enter()){reloc_release_impl(v,p);(void)leave(0);}}
 WRAP(recover,(void *v,uint32_t flags,uint64_t *n),recover_impl(v,flags,n))
 WRAP(sync_volume,(void *v),sync_impl(v))
-static const IfsFsCoreOpsV2 core={.header={2,sizeof core,IFS_FS_GROUP_CORE,0,IFS_FS_CORE_PROBE|IFS_FS_CORE_MOUNT|IFS_FS_CORE_STAT|IFS_FS_CORE_LIST|IFS_FS_CORE_READ|IFS_FS_CORE_WRITE|IFS_FS_CORE_CREATE|IFS_FS_CORE_REMOVE|IFS_FS_CORE_RENAME|IFS_FS_CORE_TRUNCATE},
-.probe=probe,.mount=mount,.unmount=unmount,.stat=stat_path,.directory_entry=list_path,.read=read_path,.create=create_path,.remove=remove_path,.rename=rename_path,.write=write_path,.truncate=truncate_path};
+#include "filesystem_identity_v2.h"
+
+/* Two consecutive well-known directory records distinguish the root from an
+ * arbitrary slash. */
+static int identify_format_v2(const IfsFsHostRuntimeV2 *h)
+{
+    uint8_t b[72];
+    int rc = ifs_id_read(h, 512u, b, sizeof b);
+    if (rc) return rc;
+    return ifs_id_bytes(b, "/\0", 2) && ifs_id_bytes(b + 64, ".inodes\0", 8) ? IFS_FS_OK : IFS_FS_NOT_FOUND;
+}
+
+static const IfsFsIdentityCoreV2 core={
+    {
+        .header={2,sizeof core,IFS_FS_GROUP_CORE,0,IFS_FS_CORE_PROBE|IFS_FS_CORE_MOUNT|IFS_FS_CORE_STAT|IFS_FS_CORE_LIST|IFS_FS_CORE_READ|IFS_FS_CORE_WRITE|IFS_FS_CORE_CREATE|IFS_FS_CORE_REMOVE|IFS_FS_CORE_RENAME|IFS_FS_CORE_TRUNCATE},
+        .probe=probe,.mount=mount,.unmount=unmount,.stat=stat_path,.directory_entry=list_path,.read=read_path,.create=create_path,.remove=remove_path,.rename=rename_path,.write=write_path,.truncate=truncate_path
+    },
+    IFS_FS_IDENTITY_TAG_V2, identify_format_v2
+};
 static const IfsFsVolumeOpsV2 volume={.header={2,sizeof volume,IFS_FS_GROUP_VOLUME,0,IFS_FS_VOLUME_QUERY|IFS_FS_VOLUME_FORMAT|IFS_FS_VOLUME_CHECK|IFS_FS_VOLUME_SYNC},.query=query,.format=format,.check=check,.sync=sync_volume};
 static const IfsFsFormatProfileOpsV2 profile={.header={2,sizeof profile,IFS_FS_GROUP_FORMAT_PROFILE,0,IFS_FS_FORMAT_PROFILE_DEFAULT},.get_default=format_profile};
 static const IfsFsDefragOpsV2 defrag={.header={2,sizeof defrag,IFS_FS_GROUP_DEFRAG,0,IFS_FS_DEFRAG_ALL},.map=map_path,.plan=plan,.execute=execute,.verify=verify,.recover=recover,.release_plan=release_plan};
@@ -433,7 +450,7 @@ static const IfsFsAllocationOpsV2 allocation={.header={2,sizeof allocation,IFS_F
 static const IfsFsGroupHeaderV2 *group(uint32_t id,uint32_t lo,uint32_t hi)
 {
     if(lo>2||hi<2)return NULL;
-    if(id==IFS_FS_GROUP_CORE)return &core.header;
+    if(id==IFS_FS_GROUP_CORE)return &core.base.header;
     if(id==IFS_FS_GROUP_VOLUME)return &volume.header;
     if(id==IFS_FS_GROUP_DEFRAG)return &defrag.header;
     if(id==IFS_FS_GROUP_ALLOCATION)return &allocation.header;
