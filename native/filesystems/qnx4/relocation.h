@@ -169,7 +169,8 @@ static int reloc_plan_impl(void *v,const char *path,uint32_t policy,void **out)
     if(!out)return IFS_FS_INVALID;
     *out=NULL;
     if(!live(v)||!path)return IFS_FS_INVALID;
-    if(!active.writable)return IFS_FS_ACCESS;
+    /* Analysis computes a plan without writing. Execution requires
+     * a new plan on an exclusive writer mount. */
     if(policy!=0u&&policy!=10u)return IFS_FS_UNSUPPORTED;
     if(active_plan)return IFS_FS_BUSY;
     if(reloc_generation==UINTPTR_MAX)return IFS_FS_NO_SPACE;
@@ -262,6 +263,7 @@ static int reloc_execute_impl(void *v,void *p,uint64_t *moved)
     if(!moved)return IFS_FS_INVALID;
     *moved=0;
     if(!reloc_matches(v,p))return IFS_FS_INVALID;
+    if(!active.writable)return IFS_FS_ACCESS;
     RelocPlan *q=reloc_plan;
     if(q->complete){*moved=q->moved;return IFS_FS_OK;}
     int rc=IFS_FS_OK;plan_executing=1;
